@@ -13,7 +13,7 @@
 <canvas id="kalp" role="img" aria-label="Harflerden oluşan atan kalp"></canvas>
 <script>
 (function () {
-  const MESAJ = "Seni Seviyorum";     // alttaki yazı
+  let MESAJ = "Seni Çok Seviyorum Nergiz";     // alttaki yazı
   const KELIME = "seniseviyorum";     // kalbi oluşturan harfler
   const SUTUN = 72;                   // harf sıklığı
   const B = 420;
@@ -119,7 +119,7 @@
     }
 
     c.fillStyle = "#ffd2e4";
-    c.font = "bold " + Math.max(18, alan / 13) + "px sans-serif";
+    c.font = "bold " + Math.max(15, alan / 16) + "px sans-serif";
     c.fillText(MESAJ, mx, Math.min(boy - 30, my + alan / 2));
 
     requestAnimationFrame(ciz);
