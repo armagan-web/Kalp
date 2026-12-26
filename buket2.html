@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sana Bir Buket</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #070004; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Taneciklerden oluşan gül ve gül buketi"></canvas>
+<script>
+const SOZ = "Seni Çok Seviyorum Nergiz ♥";
+const c = document.getElementById("c"), x = c.getContext("2d");
+const buf = document.createElement("canvas"), bx = buf.getContext("2d");
+const isilti = document.createElement("canvas"), ix = isilti.getContext("2d");
+const R = (a, b) => a + Math.random() * (b - a);
+const S = v => (v = Math.max(0, Math.min(1, v)), v * v * (3 - 2 * v));
+const P = [];   // tanecikler
+
+function ekle(hedef, renk, t0, sure, nereden) {
+  const [r, g, b] = renk.map(v => Math.max(0, Math.min(255, v | 0)));
+  P.push({ h: hedef, n: nereden || [hedef[0] + R(-.3, .3), hedef[1] - R(.5, 1.5), hedef[2]],
+           renk: (255 << 24 | b << 16 | g << 8 | r) >>> 0, t0, sure, faz: R(0, 6.28) });
+}
+
+// yarıçap, yükseklik, yaprak sayısı, yaprak genişliği
+const KATLAR = [[1, .10, 6, 1.35], [.82, .24, 6, 1.35], [.63, .40, 5, 1.55],
+                [.46, .52, 5, 1.6], [.31, .60, 4, 1.9], [.18, .64, 3, 2.4], [.08, .62, 3, 2.6]];
+
+function gul(mx, my, mz, boy, adet, t0, nereden) {
+  const egim = .95 - (my - .35) * .5, yan = mx * .45;
+  const top = KATLAR.reduce((s, k) => s + k[0] + .2, 0);
+  KATLAR.forEach(([r0, h0, n, gen], k) => {
+    const say = adet * (r0 + .2) / top;
+    for (let i = 0; i < say; i++) {
+      const p = i % n, kenarda = Math.random() < .22;
+      const u = kenarda ? R(.94, 1) : Math.sqrt(Math.random()), v = R(-1, 1);
+      const uc = u * (1 - .16 * v * v * u);
+      const a = p * 6.283 / n + k * 1.1 + v * gen * 3.1416 / n * (.35 + .65 * Math.sqrt(u));
+      const r = r0 * Math.pow(uc, .75) * boy;
+      const h = (h0 * Math.pow(uc, 1.6) - (u > .8 ? (u - .8) * .55 * (.3 + r0) : 0) - .12) * boy;
+      const X = r * Math.cos(a), Z = r * Math.sin(a);
+      const Y = h * Math.cos(egim) - Z * Math.sin(egim), Z2 = h * Math.sin(egim) + Z * Math.cos(egim);
+      const golge = 1 - .35 * Math.abs(v);
+      const renk = kenarda ? [255, 165 - k * 8, 200 - k * 6]
+        : [(70 + 185 * u) * golge, (2 + 45 * u * u) * golge, (30 + 95 * u) * golge];
+      const son = [mx + X * Math.cos(yan) + Y * Math.sin(yan), my - X * Math.sin(yan) + Y * Math.cos(yan), mz + Z2];
+      const bas = nereden || [R(-2.5, 2.5), R(-2.5, 2.5), R(-1.5, 1.5)];
+      ekle(son, renk, t0 + R(0, .8), nereden ? 1.6 : 2.8, bas);
+    }
+  });
+}
+
+// Ortadaki gül, sonra onun içinden çıkan güller
+gul(0, .35, .45, .85, 18000, 0);
+[[-.65, .95, .05, .5], [.65, .95, .05, .5], [0, 1.22, -.1, .52], [-1.02, .3, .1, .52],
+ [1.02, .3, .1, .52], [-.58, -.25, .5, .48], [.58, -.25, .5, .48]].forEach(([a, b, d, s], i) => {
+  const t = 6 + i * .55;
+  gul(a, b, d, s, 5500, t, [0, .35, .7]);
+  for (let j = 0; j < 450; j++) {                     // saplar
+    const u = Math.random(), q = 1 - u;
+    ekle([q * q * a + 2 * q * u * a * .25 + R(-.012, .012), q * q * b + 2 * q * u * -.5 + u * u * -1.35, q * q * d + u * u * .5],
+         [35, 110 + R(0, 50), 70], t - 1.5 + u * .3, 1.2);
+  }
+});
+
+for (let i = 0; i < 46; i++) {                        // yapraklar
+  const a = i * 2.4, d = Math.sqrt(R(.35, 1));
+  const cx = 1.55 * d * Math.cos(a), cy = .45 + 1.15 * d * Math.sin(a), t = R(4.6, 6.4);
+  for (let j = 0; j < 260; j++) {
+    const u = Math.random(), w = R(-1, 1) * .1 * Math.sin(3.14 * u), L = (u - .5) * .48;
+    const damar = Math.abs(w) < .008;
+    ekle([cx + L * Math.cos(a) - w * Math.sin(a), cy + L * Math.sin(a) + w * Math.cos(a), -.35 + Math.abs(w)],
+         damar ? [120, 200, 150] : [14, R(55, 105), 52], t, 1.5);
+  }
+}
+
+for (let i = 0; i < 13000; i++) {                     // ambalaj kâğıdı
+  const a = R(0, 6.283), s = Math.sin(a), u = Math.random();
+  const ust = -.3 - .5 * Math.max(0, s) + .4 * Math.max(0, -s);
+  const r = 1.35 * Math.pow(1 - u, 1.1) + .2;
+  const k = (.55 + .45 * Math.cos(a * 16)) * (u < .015 ? 1.7 : 1);
+  ekle([r * Math.cos(a), ust + (-2.35 - ust) * u, r * s * .55], [70 + 150 * k, 45 + 115 * k, 55 + 90 * k], 4.4 + u * .8, 1.5);
+}
+
+for (let i = 0; i < 3500; i++) {                      // kurdele
+  const u = R(0, 6.283), yon = i % 2 ? 1 : -1, kuyruk = i % 5 === 0, q = Math.random();
+  const p = kuyruk ? [yon * q * .45, -1.35 - q * .75, .85]
+    : [yon * .62 * Math.sin(u / 2), -1.35 + .24 * Math.sin(u), .85];
+  ekle([p[0] + R(-.02, .02), p[1] + R(-.035, .035), p[2]], [255, 120 + R(0, 90), 185], 5.6, 1.4);
+}
+
+let W, H, resim, pik, derin, basla = null, donus = 0, parmak = null, kaydi = 0;
+function boyutla() {
+  const o = Math.min(window.devicePixelRatio || 1, 1.5);
+  W = c.width = buf.width = Math.round(c.clientWidth * o);
+  H = c.height = buf.height = Math.round(c.clientHeight * o);
+  isilti.width = Math.ceil(W / 7); isilti.height = Math.ceil(H / 7);
+  resim = bx.createImageData(W, H);
+  pik = new Uint32Array(resim.data.buffer);
+  derin = new Float32Array(W * H);
+}
+window.addEventListener("resize", boyutla);
+boyutla();
+
+c.addEventListener("pointerdown", e => { parmak = e.clientX; kaydi = 0; });
+c.addEventListener("pointermove", e => {
+  if (parmak === null) return;
+  donus += (e.clientX - parmak) * .006; kaydi += Math.abs(e.clientX - parmak); parmak = e.clientX;
+});
+window.addEventListener("pointerup", () => { if (parmak !== null && kaydi < 6) basla = null; parmak = null; });
+
+function ciz(zaman) {
+  if (basla === null) basla = zaman;
+  const t = (zaman - basla) / 1000, uzak = S((t - 4.2) / 2.2);
+  const yakin = Math.min(W, H * .8) / 1.9, tam = Math.min(W / 3.7, H / 4.6);
+  const olcek = yakin + (tam - yakin) * uzak, merkez = .38 + (-.5 - .38) * uzak;
+  const yaw = donus + .22 * Math.sin(t * .45), co = Math.cos(yaw), si = Math.sin(yaw);
+  const nokta = Math.max(2, Math.round(olcek / 190));
+  pik.fill(0); derin.fill(-1e9);
+
+  for (const p of P) {
+    if (t < p.t0 && p.t0 > 1) continue;
+    const e = S((t - p.t0) / p.sure), sav = Math.sin(e * 3.1416) * .25;
+    const X = p.n[0] + (p.h[0] - p.n[0]) * e + sav * Math.cos(p.faz + t);
+    const Y = p.n[1] + (p.h[1] - p.n[1]) * e + sav * Math.sin(p.faz + t);
+    const Z = p.n[2] + (p.h[2] - p.n[2]) * e;
+    const rx = X * co + Z * si, rz = Z * co - X * si, per = 7 / (7 - rz);
+    const px = (W / 2 + rx * olcek * per) | 0, py = (H * .48 - (Y - merkez) * olcek * per) | 0;
+    if (px < 0 || py < 0 || px >= W - nokta || py >= H - nokta) continue;
+    for (let j = 0; j < nokta; j++) for (let i = 0; i < nokta; i++) {
+      const k = (py + j) * W + px + i;
+      if (rz > derin[k]) { derin[k] = rz; pik[k] = p.renk; }
+    }
+  }
+  bx.putImageData(resim, 0, 0);
+
+  const g = x.createRadialGradient(W / 2, H * .42, 0, W / 2, H * .42, Math.max(W, H) * .55);
+  g.addColorStop(0, "#2a0616"); g.addColorStop(1, "#070004");
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.drawImage(buf, 0, 0);
+  ix.clearRect(0, 0, isilti.width, isilti.height);
+  ix.drawImage(buf, 0, 0, isilti.width, isilti.height);
+  x.globalCompositeOperation = "lighter";
+  x.globalAlpha = .55 + .1 * Math.sin(t * 2);
+  x.drawImage(isilti, 0, 0, W, H);
+  x.globalCompositeOperation = "source-over";
+  x.globalAlpha = .7;
+  x.fillStyle = "#e0336f";
+  for (let i = 0; i < 34; i++) {                      // dökülen yapraklar
+    const y = ((i * .137 + t * (.025 + i % 5 * .008)) % 1.1 - .05) * H;
+    const b = W / 160 * (1 + i % 3 * .4);
+    x.beginPath();
+    x.ellipse((i * .618 % 1) * W + Math.sin(t + i) * b * 3, y, b, b * (.2 + .4 * Math.abs(Math.cos(t * 1.6 + i))), i + t * .5, 0, 7);
+    x.fill();
+  }
+  x.globalAlpha = 1;
+  if (t > 11.5) {
+    x.fillStyle = "#ffe3ee";
+    x.textAlign = "center";
+    x.font = Math.round(Math.min(W / 18, H / 26)) + "px Georgia, serif";
+    x.fillText(SOZ.slice(0, Math.floor((t - 11.5) * 8)), W / 2, H * .95);
+  }
+  requestAnimationFrame(ciz);
+}
+requestAnimationFrame(ciz);
+</script>
+</body>
+</html>
