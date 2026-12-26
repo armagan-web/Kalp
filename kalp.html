@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seni Seviyorum</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0a0006; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="kalp" role="img" aria-label="Harflerden oluşan atan kalp"></canvas>
+<script>
+(function () {
+  const MESAJ = "Seni Seviyorum";     // alttaki yazı
+  const KELIME = "seniseviyorum";     // kalbi oluşturan harfler
+  const SUTUN = 72;                   // harf sıklığı
+  const B = 420;
+
+  const tuval = document.getElementById("kalp");
+  const c = tuval.getContext("2d");
+
+  function nokta(t, k) {
+    const x = 16 * Math.sin(t) ** 3;
+    const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+    return [B / 2 + x * k * B / 40, B / 2 + (-y - 2) * k * B / 40];
+  }
+
+  // Her açılışta aynı şekil çıksın diye sabit rastgele sayı üreteci
+  let tohum = 7;
+  const rast = (a, b) => {
+    tohum = (tohum * 16807) % 2147483647;
+    return a + (b - a) * (tohum / 2147483647);
+  };
+
+  // Işık şeritlerini gizli bir tuvale bir kez çiz
+  const sablon = document.createElement("canvas");
+  sablon.width = sablon.height = B;
+  const s = sablon.getContext("2d");
+  s.globalCompositeOperation = "lighter";
+  s.lineCap = "round";
+  for (let no = 0; no < 34; no++) {
+    const bas = rast(0, 6.283), uzunluk = rast(1.8, 4.2), boyut = rast(0.62, 1.02);
+    const faz = rast(0, 6.283), dalga = rast(0.02, 0.09), kalin = rast(3, 10);
+    let once = null;
+    for (let i = 0; i <= 120; i++) {
+      const u = i / 120, incelme = Math.sin(Math.PI * u);
+      const p = nokta(bas + uzunluk * u, boyut + dalga * Math.sin(u * 7 + faz));
+      if (once) {
+        s.strokeStyle = "rgba(255, 30, 110, " + (0.45 * incelme) + ")";
+        s.lineWidth = 1 + kalin * incelme;
+        s.beginPath();
+        s.moveTo(once[0], once[1]);
+        s.lineTo(p[0], p[1]);
+        s.stroke();
+      }
+      once = p;
+    }
+  }
+
+  // Şeritleri harf ızgarasına çevir
+  const veri = s.getImageData(0, 0, B, B).data;
+  const hucreler = [];
+  for (let y = 0; y < SUTUN; y++) {
+    for (let x = 0; x < SUTUN; x++) {
+      const px = Math.floor((x + 0.5) * B / SUTUN), py = Math.floor((y + 0.5) * B / SUTUN);
+      const i = (py * B + px) * 4;
+      const guc = veri[i] * veri[i + 3] / 255;
+      if (guc > 24) {
+        const dx = x - SUTUN / 2, dy = y - SUTUN / 2;
+        hucreler.push({
+          x: dx, y: dy, aci: Math.atan2(dy, dx),
+          harf: KELIME[(x + 5 * y) % KELIME.length],
+          g: Math.sqrt(Math.min(1, guc / 200))
+        });
+      }
+    }
+  }
+
+  let en, boy;
+  function boyutla() {
+    const oran = window.devicePixelRatio || 1;
+    en = tuval.clientWidth;
+    boy = tuval.clientHeight;
+    tuval.width = en * oran;
+    tuval.height = boy * oran;
+    c.setTransform(oran, 0, 0, oran, 0, 0);
+  }
+  window.addEventListener("resize", boyutla);
+  boyutla();
+
+  function ciz(zaman) {
+    const kare = zaman / 33;
+    const atis = 1 + 0.07 * Math.max(0, Math.sin(kare * 0.25)) ** 4;
+    const alan = Math.min(en * 0.98, boy * 0.82);
+    const adim = alan / SUTUN * atis;
+    const mx = en / 2, my = boy * 0.46;
+
+    c.fillStyle = "#0a0006";
+    c.fillRect(0, 0, en, boy);
+
+    // Arkadaki parlama
+    const b = alan * atis;
+    c.globalAlpha = 0.6;
+    c.drawImage(sablon, mx - b / 2, my - b / 2, b, b);
+    c.globalAlpha = 1;
+
+    c.font = "bold " + (adim * 1.15) + "px monospace";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    for (const h of hucreler) {
+      const d = Math.max(0, Math.sin(h.aci * 2 - kare * 0.15)) ** 6;
+      c.fillStyle = Math.random() < 0.002 ? "#fff0fa" : "rgb(" +
+        (110 + 145 * h.g) + "," +
+        (20 + 90 * h.g * h.g + 110 * d * h.g) + "," +
+        (60 + 100 * h.g + 80 * d * h.g) + ")";
+      c.fillText(h.harf, mx + h.x * adim, my + h.y * adim);
+    }
+
+    c.fillStyle = "#ffd2e4";
+    c.font = "bold " + Math.max(18, alan / 13) + "px sans-serif";
+    c.fillText(MESAJ, mx, Math.min(boy - 30, my + alan / 2));
+
+    requestAnimationFrame(ciz);
+  }
+  requestAnimationFrame(ciz);
+})();
+</script>
+</body>
+</html>
